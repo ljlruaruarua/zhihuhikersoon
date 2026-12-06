@@ -1,0 +1,14 @@
+﻿# 依赖
+node_modules/
+# 私有数据（信件、转写稿、数据库、音频）
+data/
+app/data/
+*.db
+*.db-wal
+*.db-shm
+# 密钥
+.env
+app/.env
+# 临时
+_tmp/
+*.log

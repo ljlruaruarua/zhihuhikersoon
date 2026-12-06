@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#F4EFE6">
+<title>知识回信</title>
+<style>
+  :root{
+    --paper:#F4EFE6;
+    --paper-edge:#EDE6DA;
+    --ink:#1C1A17;
+    --ink-soft:#5E584E;
+    --ink-meta:#6B6559;
+    --ink-faint:#8A8275;
+    --stamp:#9A3A26;
+    --rule:rgba(28,26,23,.13);
+    --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --mono:ui-monospace,"Cascadia Mono","SF Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:var(--serif);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  /* 纸的质地：极轻噪点 + 边缘压暗，不用图片 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E");
+    opacity:.4;mix-blend-mode:multiply;
+  }
+  body::after{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:radial-gradient(120% 90% at 50% 0%,rgba(255,255,255,.55),transparent 60%),
+               radial-gradient(140% 120% at 50% 100%,rgba(160,140,110,.10),transparent 55%);
+  }
+
+  .desk{position:relative;z-index:1;padding:clamp(18px,4vw,56px) 16px 96px;display:flex;justify-content:center}
+  .sheet{
+    position:relative;
+    width:100%;max-width:760px;
+    background:linear-gradient(180deg,#F8F4EC,var(--paper) 22%,var(--paper-edge));
+    box-shadow:0 1px 0 rgba(255,255,255,.7) inset,
+               0 18px 50px -28px rgba(60,48,32,.45),
+               0 2px 8px -4px rgba(60,48,32,.18);
+    border-radius:2px;
+    padding:clamp(34px,6.7vw,96px) clamp(22px,4.2vw,60px) clamp(38px,5vw,72px);
+    animation:rise .9s cubic-bezier(.2,.7,.25,1) both;
+  }
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+
+  /* 顶部邮路信息 */
+  .head{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:clamp(26px,5vw,52px)}
+  .route{font-family:var(--mono);font-size:11.5px;letter-spacing:.22em;color:var(--ink-meta);
+         display:flex;flex-direction:column;gap:6px;padding-top:6px}
+  .route b{font-weight:400;color:var(--ink-meta);letter-spacing:.16em}
+  .stamp{
+    flex:none;width:80px;height:80px;border-radius:50%;
+    border:2px dashed rgba(154,58,38,.45);
+    color:var(--stamp);
+    display:grid;place-content:center;text-align:center;
+    font-size:10px;line-height:1.8;letter-spacing:.12em;
+    transform:rotate(-7deg);opacity:.72;
+    box-shadow:0 0 0 5px rgba(154,58,38,.05) inset;
+    animation:stamp .8s .25s cubic-bezier(.2,.8,.3,1) both;
+  }
+  @keyframes stamp{from{opacity:0;transform:rotate(-19deg) scale(1.14)}to{opacity:.72;transform:rotate(-7deg) scale(1)}}
+
+  /* 标题 */
+  .letter-title{
+    font-family:var(--serif);font-weight:600;
+    font-size:clamp(23px,2.1vw + 14px,31px);line-height:1.45;letter-spacing:.01em;
+    margin:0 0 clamp(20px,3vw,30px);color:var(--ink);
+  }
+
+  /* 正文 */
+  .body{font-size:clamp(18px,.55vw + 14px,22px);line-height:1.9;letter-spacing:.012em;color:var(--ink)}
+  .body p{margin:0 0 1.05em;animation:fade .7s both}
+  .body p:last-child{margin-bottom:0}
+  @keyframes fade{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+
+  .sign{margin-top:2.4em;text-align:right;font-size:inherit;letter-spacing:.06em;color:var(--ink)}
+  .sign::after{content:"";display:block}
+
+  /* 附件：像撕下来的一条便签。它是本页唯一能被带走的东西，不能当脚注 */
+  .note{
+    margin:clamp(34px,4vw,52px) 0 0;
+    padding-top:20px;
+    border-top:1px solid rgba(28,26,23,.12);
+  }
+  .note h2{
+    font-family:var(--mono);font-weight:400;font-size:12px;
+    letter-spacing:.18em;color:var(--ink-meta);
+    margin:0 0 18px;
+  }
+  .note ul{list-style:none;margin:0;padding:0}
+  .note li{
+    display:flex;justify-content:space-between;align-items:baseline;gap:16px;
+    margin:0 0 12px;font-size:16px;line-height:1.6;
+  }
+  .note a{
+    color:var(--ink);text-decoration:underline;text-decoration-color:rgba(154,58,38,.45);text-underline-offset:3px;
+    background-image:linear-gradient(currentColor,currentColor);
+    background-size:0% 1px;background-position:0 100%;background-repeat:no-repeat;
+    transition:background-size .35s cubic-bezier(.2,.7,.2,1),color .25s;
+    padding-bottom:1px;
+  }
+  .note a:hover{color:var(--ink);background-size:100% 1px}
+  .note .t{font-size:13px;color:var(--ink-meta);letter-spacing:.02em;white-space:nowrap}
+
+  /* 底部 */
+  .dock{
+    margin:26px auto 0;width:100%;max-width:760px;
+    display:flex;justify-content:space-between;align-items:center;gap:12px;
+    font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--ink-meta);
+  }
+  .dock a,.dock button{
+    font:inherit;letter-spacing:inherit;color:var(--ink-meta);text-decoration:none;
+    background:none;border:0;padding:8px 0;cursor:pointer;
+    border-bottom:1px solid transparent;transition:color .2s,border-color .2s;
+  }
+  .dock a:hover,.dock button:hover{color:var(--ink);border-bottom-color:var(--rule)}
+  .dock .hint{color:var(--ink-meta)}
+
+  .empty{padding:80px 0;text-align:center;color:var(--ink-meta);font-size:15px}
+
+  /* 这封信的路 · 线条风格 */
+  .route-wrap{margin-top:clamp(34px,4vw,52px);padding-top:20px;border-top:1px solid rgba(28,26,23,.12)}
+  .route-wrap h2{
+    font-family:var(--mono);font-weight:400;font-size:12px;letter-spacing:.18em;
+    color:var(--ink-meta);margin:0 0 14px;
+  }
+  .route-svg svg{display:block;width:100%;height:auto;overflow:visible}
+  .route-foot{
+    margin-top:10px;display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;
+    font-family:var(--mono);font-size:12px;letter-spacing:.06em;color:var(--ink-meta);
+  }
+  .route-foot b{font-weight:400;color:var(--ink-soft)}
+  .stop-label{font-family:var(--mono);font-size:13px;letter-spacing:.08em;fill:var(--ink-meta)}
+  .stop-label.now{fill:var(--stamp)}
+  .stop-note{font-family:var(--serif);font-size:11px;fill:#9A9285}
+  .dot{fill:var(--paper);stroke:var(--ink-meta);stroke-width:1}
+  .dot.now{fill:var(--paper);stroke:var(--stamp)}
+  .track{fill:none;stroke:rgba(28,26,23,.3);stroke-width:1;stroke-dasharray:2 4}
+  .track-done{fill:none;stroke:var(--ink-soft);stroke-width:1.5;stroke-linecap:round}
+  .marker{fill:var(--stamp)}
+  .marker-ring{fill:none;stroke:var(--stamp);stroke-width:1;opacity:.45;animation:pulse 2.6s ease-out infinite}
+  @keyframes pulse{0%{r:4;opacity:.5}70%{r:11;opacity:0}100%{opacity:0}}
+
+  @media (max-width:520px){
+    .desk{padding:10px 10px 72px}
+    .sheet{border-radius:0;padding:34px 22px 42px;box-shadow:0 10px 30px -24px rgba(60,48,32,.5)}
+    .stamp{width:64px;height:64px;font-size:9px}
+    .route{font-size:10.5px;letter-spacing:.16em}
+    .note li{font-size:15px}
+    .dock{font-size:11.5px;padding:0 4px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+  /* 截图/无动画模式：?static=1 */
+  html.no-anim *,html.no-anim *::before,html.no-anim *::after{
+    animation:none!important;transition:none!important;
+  }
+</style>
+</head>
+<body>
+<main class="desk">
+  <div style="width:100%;max-width:760px">
+    <article class="sheet" id="sheet">
+      <header class="head">
+        <div class="route">
+          <span>FC83·GLUQ·EO</span>
+          <b id="date">—</b>
+        </div>
+        <div class="stamp">
+          <span>刘看山</span>
+          <span>知乎 · 冰屋</span>
+          <span id="seq">第 — 封</span>
+        </div>
+      </header>
+      <h1 class="letter-title" id="letterTitle" hidden></h1>
+      <div class="body" id="body">
+        <p style="color:var(--ink-faint)">正在拆信…</p>
+      </div>
+      <section class="route-wrap" id="routeWrap" hidden>
+        <h2>这封信的路</h2>
+        <div class="route-svg" id="routeSvg"></div>
+        <div class="route-foot" id="routeFoot"></div>
+      </section>
+    </article>
+
+    <nav class="dock">
+      <a href="#" id="prev" hidden>← 前一封</a>
+      <span class="hint" id="hint">　</span>
+      <a href="#" id="next" hidden>后一封 →</a>
+    </nav>
+  </div>
+</main>
+
+<script>
+const $ = (s) => document.querySelector(s);
+
+function esc(s) {
+  return s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function toSec(t) {
+  const [m, s] = String(t || '').split(':').map(Number);
+  return (m || 0) * 60 + (s || 0);
+}
+
+function render(letter) {
+  $('#date').textContent = letter.date;
+  const titleEl = $('#letterTitle');
+  if (letter.title) {
+    titleEl.textContent = letter.title;
+    titleEl.hidden = false;
+  } else {
+    titleEl.hidden = true;
+  }
+  $('#seq').textContent = '第 ' + String(letter.id).padStart(2, '0') + ' 封';
+
+  const raw = letter.body.replace(/\r/g, '');
+  const blocks = raw.split(/\n{2,}/);
+
+  // 末尾的附件块：以「（信里提到的东西）」或「（附」开头的段落
+  let note = null;
+  const noteIdx = blocks.findIndex((b) => /^（(信里提到的东西|附)/.test(b.trim()));
+  if (noteIdx > -1) {
+    note = blocks.splice(noteIdx, 1)[0];
+  }
+
+  const html = blocks.map((para, i) => {
+    const lines = para.split('\n').map((l) => l.trim()).filter(Boolean);
+    // 落款：最后一段、只有一行、短、且不带标点
+    const flat = lines.join('');
+    const isSign = i === blocks.length - 1 && lines.length === 1 && flat.length <= 6 && !/[。，？！、；：]/.test(flat);
+    const text = lines.map((l) => esc(l)).join('<br>');
+    const cls = isSign ? 'sign' : '';
+    return `<p class="${cls}" style="animation-delay:${Math.min(i * 55, 520)}ms">${text}</p>`;
+  }).join('');
+
+  let noteHtml = '';
+
+  // 新信：附件由数据库里的 refs 给出（带精确 BV 号 + 时间点）
+  if (Array.isArray(letter.refs) && letter.refs.length) {
+    noteHtml = `<section class="note"><h2>信里提到的东西</h2><ul>` +
+      letter.refs.map((r) => {
+        const isZhihu = r.url && /zhihu\.com/.test(r.url);
+        const url = r.url
+          ? r.url
+          : r.bvid
+            ? `https://www.bilibili.com/video/${r.bvid}/${r.t ? '?t=' + toSec(r.t) : ''}`
+            : '#';
+        const tag = isZhihu ? '知乎' : r.bvid ? 'B站' : '';
+        return `<li><a href="${url}" target="_blank" rel="noopener">${esc(r.label || '原文')}</a><span class="t">${tag}${r.t ? ' ' + esc(r.t) : ''}</span></li>`;
+      }).join('') + `</ul></section>`;
+  } else if (note) {
+    // 样信写法：从正文末尾的附件块里解析
+    const items = note.split('\n').slice(1).map((l) => l.replace(/^[·・\-]\s*/, '').trim()).filter(Boolean);
+    noteHtml = `<section class="note"><h2>信里提到的东西</h2><ul>` +
+      items.map((it) => {
+        const m = it.match(/^(.*?)[\s　]*(\[\d{1,2}:\d{2}\])$/);
+        if (!m) return `<li>${esc(it)}</li>`;
+        const [, label, t] = m;
+        const url = 'https://search.bilibili.com/all?keyword=' + encodeURIComponent(label);
+        return `<li><a href="${url}" target="_blank" rel="noopener">${esc(label)}</a><span class="t">${esc(t)}</span></li>`;
+      }).join('') + `</ul></section>`;
+  }
+
+  const bodyEl = $('#body');
+  bodyEl.innerHTML = html + noteHtml;
+  bodyEl.style.opacity = 1;
+}
+
+async function load(slug) {
+  try {
+    const all = (await (await fetch('/api/letters')).json()).letters || [];
+    if (!all.length) throw new Error('empty');
+
+    let idx = all.length - 1;
+    if (slug) {
+      const i = all.findIndex((l) => l.slug === slug || l.id === slug);
+      if (i > -1) idx = i;
+    }
+    render(all[idx]);
+    loadRoute(all[idx].letterId);
+
+    const prev = all[idx - 1], next = all[idx + 1];
+    if (prev) { const a = $('#prev'); a.hidden = false; a.href = '?letter=' + prev.slug; }
+    if (next) { const a = $('#next'); a.hidden = false; a.href = '?letter=' + next.slug; }
+    $('#hint').textContent = idx === all.length - 1 ? '最新一封' : `${idx + 1} / ${all.length}`;
+  } catch (e) {
+    $('#body').innerHTML = '<p class="empty">这里还没有信。</p>';
+  }
+}
+
+/* ---------- 这封信的路 ---------- */
+const NS = 'http://www.w3.org/2000/svg';
+
+async function loadRoute(letterId) {
+  const wrap = $('#routeWrap');
+  if (!letterId) { wrap.hidden = true; return; }
+  try {
+    const res = await fetch('/api/route/' + letterId);
+    if (!res.ok) { wrap.hidden = true; return; }
+    const { route, progress } = await res.json();
+    wrap.hidden = false;
+    drawRoute(route, progress);
+  } catch {
+    wrap.hidden = true;
+  }
+}
+
+function catmullPath(pts) {
+  let d = `M ${pts[0].x} ${pts[0].y}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const c1 = { x: p1.x + (p2.x - p0.x) / 6, y: p1.y + (p2.y - p0.y) / 6 };
+    const c2 = { x: p2.x - (p3.x - p1.x) / 6, y: p2.y - (p3.y - p1.y) / 6 };
+    d += ` C ${c1.x} ${c1.y} ${c2.x} ${c2.y} ${p2.x} ${p2.y}`;
+  }
+  return d;
+}
+
+function drawRoute(route, p) {
+  const W = 640, H = 200, PADX = 46, TOP = 52, BOT = 148;
+  const stops = route.stops;
+  const n = stops.length;
+
+  const pts = stops.map((s, i) => {
+    const x = PADX + (W - 2 * PADX) * (i / (n - 1));
+    const mid = (TOP + BOT) / 2;
+    const wob = Math.sin(i * 1.9 + route.seed * 0.35) * (n > 6 ? 34 : 44);
+    const edge = i === 0 || i === n - 1 ? 0.35 : 1;
+    return { x, y: mid + wob * edge };
+  });
+
+  const d = catmullPath(pts);
+  const host = $('#routeSvg');
+  host.innerHTML = '';
+
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.setAttribute('role', 'img');
+
+  const track = document.createElementNS(NS, 'path');
+  track.setAttribute('d', d);
+  track.setAttribute('class', 'track');
+  svg.appendChild(track);
+
+  if (p.started) {
+    const done = document.createElementNS(NS, 'path');
+    done.setAttribute('d', d);
+    done.setAttribute('class', 'track-done');
+    done.setAttribute('pathLength', '1000');
+    done.setAttribute('stroke-dasharray', `${Math.max(0.5, p.fraction * 1000)} 1000`);
+    svg.appendChild(done);
+  }
+
+  // 站点
+  stops.forEach((s, i) => {
+    const isNow = p.started && i === p.stopIndex && !p.arrived;
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', pts[i].x);
+    c.setAttribute('cy', pts[i].y);
+    c.setAttribute('r', 2.6);
+    c.setAttribute('class', 'dot' + (isNow ? ' now' : ''));
+    svg.appendChild(c);
+
+    const label = document.createElementNS(NS, 'text');
+    label.setAttribute('x', pts[i].x);
+    label.setAttribute('y', pts[i].y - 14);
+    label.setAttribute('text-anchor', i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle');
+    label.setAttribute('class', 'stop-label' + (isNow ? ' now' : ''));
+    label.textContent = s.name;
+    svg.appendChild(label);
+
+    if (isNow) {
+      const note = document.createElementNS(NS, 'text');
+      note.setAttribute('x', pts[i].x);
+      note.setAttribute('y', pts[i].y + 30);
+      note.setAttribute('text-anchor', 'middle');
+      note.setAttribute('class', 'stop-note');
+      note.textContent = s.note;
+      svg.appendChild(note);
+    }
+  });
+
+  host.appendChild(svg);
+
+  // 当前位置：取路径上的点，让它在路线中间走
+  if (p.started && !p.arrived) {
+    const len = track.getTotalLength();
+    const at = track.getPointAtLength(len * p.fraction);
+    const ring = document.createElementNS(NS, 'circle');
+    ring.setAttribute('cx', at.x);
+    ring.setAttribute('cy', at.y);
+    ring.setAttribute('r', 4);
+    ring.setAttribute('class', 'marker-ring');
+    const dot = document.createElementNS(NS, 'circle');
+    dot.setAttribute('cx', at.x);
+    dot.setAttribute('cy', at.y);
+    dot.setAttribute('r', 3.2);
+    dot.setAttribute('class', 'marker');
+    svg.appendChild(ring);
+    svg.appendChild(dot);
+  }
+
+  // 底部说明
+  const foot = $('#routeFoot');
+  const cur = stops[p.stopIndex] || stops[0];
+  if (!p.started) {
+    foot.innerHTML = `<span>还没启程</span><span>${route.totalKm} 公里 · 约 ${route.totalHours} 小时</span>`;
+  } else if (p.arrived) {
+    foot.innerHTML = `<span><b>已经到你窗台上了</b></span><span>${route.totalKm} 公里 · 走了 ${route.totalHours} 小时</span>`;
+  } else {
+    foot.innerHTML =
+      `<span>此刻在第 ${p.stopIndex + 1} 站 · <b>${cur.name}</b></span>` +
+      `<span>还有约 ${p.remainHours} 小时 · 全程 ${route.totalKm} 公里</span>`;
+  }
+}
+
+load(new URLSearchParams(location.search).get('letter'));
+if (new URLSearchParams(location.search).has('static')) {
+  document.documentElement.classList.add('no-anim');
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收藏夹 · 刘看山的信箱</title>
+<style>
+  :root{
+    --paper:#E9F1F7; --card:#F8FBFD; --ink:#152029; --ink-soft:#455966;
+    --ink-meta:#5E7482; --line:rgba(21,32,41,.13); --stamp:#2C6C8C;
+    --serif:"Source Han Serif SC","Noto Serif SC","Songti SC","STSong","SimSun",serif;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);
+       -webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+  a{color:inherit}
+  .mono{font-family:var(--mono);font-size:11.5px;letter-spacing:.14em;color:var(--ink-meta)}
+
+  header.top{
+    position:relative;z-index:2;flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+    padding:16px 24px 12px;border-bottom:1px solid var(--line);
+  }
+  h1{font-size:18px;font-weight:600;margin:0;letter-spacing:.02em}
+  header nav a{text-decoration:none;border-bottom:1px solid transparent;padding-bottom:2px}
+  header nav a:hover{border-bottom-color:var(--line)}
+
+  .board{flex:1;min-height:0;position:relative;z-index:1;display:grid;grid-template-columns:var(--c1,300px) 6px minmax(0,1fr) 6px var(--c3,360px)}
+  .splitter{background:transparent;cursor:col-resize;position:relative}
+  .splitter::after{content:"";position:absolute;left:2px;top:0;bottom:0;width:2px;background:transparent;transition:background .15s}
+  .splitter:hover::after{background:rgba(154,58,38,.35)}
+  .col{min-height:0;display:flex;flex-direction:column;border-right:1px solid var(--line);padding:14px 16px}
+  .col:last-child{border-right:0}
+  .col > h2{
+    flex:none;margin:0 0 10px;font:11px/1 var(--mono);letter-spacing:.18em;
+    color:var(--ink-meta);font-weight:400;
+  }
+  .scroll{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+  .scroll::-webkit-scrollbar{width:6px}
+  .scroll::-webkit-scrollbar-thumb{background:rgba(28,26,23,.15);border-radius:3px}
+
+  .share textarea{
+    width:100%;min-height:54px;resize:vertical;padding:9px 11px;border-radius:9px;
+    border:1px solid var(--line);background:var(--card);color:var(--ink);
+    font:12px/1.6 var(--mono);outline:none;
+  }
+  .share textarea:focus{border-color:rgba(154,58,38,.4)}
+  .row{display:flex;gap:7px;margin-top:7px}
+  .btn{
+    border:0;border-radius:10px;padding:12px 18px;background:var(--ink);color:var(--paper);
+    font:13.5px/1 var(--serif);letter-spacing:.04em;cursor:pointer;white-space:nowrap;
+  }
+  .btn:disabled{opacity:.4;cursor:default}
+  .btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+  .btn.small{padding:9px 13px;font-size:12.5px}
+  .msg{font:11px/1.6 var(--mono);color:var(--ink-meta);margin-top:7px;min-height:16px}
+  .err{color:#A6402C}
+
+  .topics{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}
+  .chip{
+    font:11px/1 var(--mono);letter-spacing:.06em;padding:6px 9px;border-radius:999px;
+    border:1px solid var(--line);background:transparent;color:var(--ink-meta);cursor:pointer;
+  }
+  .chip[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+
+  .card.picked{border-color:rgba(154,58,38,.45);box-shadow:0 0 0 1px rgba(154,58,38,.12)}
+  .pick{display:flex;align-items:center;gap:5px;font:10px/1 var(--mono);color:var(--ink-meta);margin-bottom:6px;cursor:pointer}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:10px 11px;margin-bottom:8px}
+  .card h3{font-size:15px;line-height:1.5;margin:0 0 5px;font-weight:600}
+  .card h3 a{text-decoration:underline;text-decoration-color:rgba(154,58,38,.35);text-underline-offset:3px}
+  .card h3 a:hover{border-bottom:1px solid var(--line)}
+  .card .meta{font:10px/1.6 var(--mono);letter-spacing:.05em;color:var(--ink-meta);display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .card .acts{display:flex;gap:6px;align-items:center;margin-top:7px;flex-wrap:wrap}
+  .card select{
+    font:11px/1 var(--mono);padding:5px 6px;border-radius:7px;border:1px solid var(--line);
+    background:#fff;color:var(--ink-soft);max-width:112px;
+  }
+  .badge{font:10px/1 var(--mono);padding:4px 6px;border-radius:5px}
+  .badge.warn{color:#A6402C;background:rgba(166,64,44,.08)}
+  .badge.done{color:#4A6B4A;background:rgba(74,107,74,.10)}
+  .link-btn{background:none;border:0;padding:0;font:11px/1 var(--mono);color:var(--ink-meta);cursor:pointer;border-bottom:1px solid var(--line)}
+  .link-btn:hover{color:#A6402C}
+
+  .when{width:100%;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;
+        color:var(--ink);font:12.5px/1.4 var(--serif);outline:none}
+  label{display:block;font:10px/1 var(--mono);letter-spacing:.1em;color:var(--ink-meta);margin:12px 0 5px}
+  .planbox{border:1px dashed var(--line);border-radius:9px;padding:9px 11px;margin:10px 0 0;background:#fff8}
+  .planbox h3{margin:0 0 5px;font:10px/1 var(--mono);letter-spacing:.12em;color:var(--ink-meta);font-weight:400}
+  .planbox ol{margin:0;padding-left:15px;font-size:11.5px;line-height:1.7;color:var(--ink-soft)}
+  .preview-title{font-size:16px;line-height:1.5;margin:12px 0 8px;font-weight:600}
+  .letterbox{font-size:13px;line-height:1.9}
+  .refs{margin-top:9px;padding-top:7px;border-top:1px solid var(--line);font:11px/1.7 var(--mono);color:var(--ink-meta)}
+  .refs a{text-decoration:none;border-bottom:1px solid var(--line)}
+  .mail-list{margin-top:14px;border-top:1px solid var(--line);padding-top:9px}
+  .mail-item{padding:6px 0;border-bottom:1px dashed var(--line);font-size:12px;line-height:1.5}
+  .mail-item a{text-decoration:none}
+  .mail-item .d{font:10px/1 var(--mono);color:var(--ink-meta);display:block;margin-top:2px}
+
+  .vrow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .vrow:last-child{border-bottom:0}
+  .vhead{margin:0 0 7px;font-size:13px;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .vhead .n{font:10px/1 var(--mono);color:var(--ink-meta);font-weight:400}
+  .vitem{font-size:12px;line-height:1.5;padding:4px 0;border-bottom:1px dashed var(--line)}
+  .vitem:last-child{border-bottom:0}
+  .kinds{font:10.5px/1 var(--mono);padding:3px 5px;border-radius:6px;border:1px solid var(--line);background:transparent;color:var(--ink-meta);cursor:pointer}
+  .tsec{width:54px;font:11px/1 var(--mono);padding:5px 7px;border-radius:6px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .dim{font:11.5px/1.65 var(--mono);color:var(--ink-meta)}
+  .shotbox{margin-top:8px}
+  .shot{display:block;width:112px;height:64px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+  .shotrow{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px dashed var(--line);flex-wrap:wrap}
+  .shotrow:last-of-type{border-bottom:0}
+  .shotrow .swatches{flex:1;min-width:120px;margin:0}
+  .shotrow .sw{height:20px}
+  .shotempty{font:10.5px/1.6 var(--mono);color:var(--ink-meta);border:1px dashed var(--line);border-radius:8px;padding:14px;text-align:center;margin-bottom:7px}
+  .swatches{display:flex;gap:5px;margin-bottom:6px}
+  .sw{flex:1;height:26px;border:0;border-radius:5px;cursor:pointer;position:relative;padding:0}
+  .sw span{position:absolute;inset:auto 0 3px 0;font:8.5px/1 var(--mono);text-align:center;opacity:.9}
+  .musicbox{margin-top:8px}
+  .rbar{position:relative;height:22px;margin:6px 0 2px}
+  .rbar::before{content:"";position:absolute;left:0;right:0;top:10px;height:2px;background:rgba(28,26,23,.12)}
+  .rfill{position:absolute;top:10px;height:2px;background:var(--stamp);opacity:.75}
+  .rh{position:absolute;top:2px;width:5px;height:18px;background:var(--ink);border-radius:3px;margin-left:-2.5px;cursor:ew-resize;box-shadow:0 0 0 3px var(--paper)}
+  .rh::after{content:"";position:absolute;inset:-6px -8px}
+  .rlabel{font:10.5px/1.6 var(--mono);color:var(--ink-meta)}
+  .rlabel .dim{opacity:.6}
+  .vitem .use{font-size:12.5px;line-height:1.65;color:var(--ink)}
+  .vitem .src{display:block;font:10.5px/1.5 var(--mono);color:var(--ink-meta);text-decoration:underline;text-decoration-color:rgba(28,26,23,.25);text-underline-offset:2px;margin-top:2px}
+  .vitem .src:hover{color:#A6402C}
+  .vempty{font-size:11.5px;color:var(--ink-meta);line-height:1.7}
+  .qs{list-style:none;margin:0;padding:0}
+  .qs li{margin-bottom:8px;font-size:12px;line-height:1.55}
+  .qs a{text-decoration:underline;text-decoration-color:rgba(154,58,38,.45);text-underline-offset:3px}
+  #tut{position:fixed;inset:0;z-index:60}
+  .tut-mask{position:absolute;inset:0;z-index:0;background:rgba(28,26,23,.55)}
+  .tut-card{position:absolute;z-index:3;width:320px;background:var(--card);border-radius:12px;padding:18px 20px;
+            box-shadow:0 18px 50px -20px rgba(0,0,0,.45);transition:left .25s,top .25s}
+  .tut-step{font:10.5px/1 var(--mono);letter-spacing:.14em;color:var(--ink-meta);margin-bottom:8px}
+  .tut-card h3{margin:0 0 6px;font-size:15px}
+  .tut-card p{margin:0 0 14px;font-size:12.5px;line-height:1.75;color:var(--ink-soft)}
+  .tut-actions{display:flex;justify-content:space-between;align-items:center}
+  .tut-ring{position:absolute;z-index:1;border:2px solid var(--stamp);border-radius:10px;pointer-events:none;
+            transition:all .25s;box-shadow:0 0 0 4px rgba(154,58,38,.18)}
+  #tutBtn{font:11px/1 var(--mono);color:var(--ink-meta);text-decoration:none;border-bottom:1px solid var(--line);padding-bottom:2px}
+  #lightbox[hidden]{display:none}
+  #lightbox{position:fixed;inset:0;z-index:80;background:rgba(20,18,16,.86);display:flex;align-items:center;justify-content:center;cursor:zoom-out}
+  #lightbox img{max-width:92vw;max-height:92vh;border-radius:6px;box-shadow:0 20px 60px -20px #000}
+
+  #mapLayer{position:fixed;left:0;right:0;bottom:0;height:34vh;z-index:0;pointer-events:none;
+            overflow:hidden;opacity:var(--map-opacity,.72);transition:opacity .5s}
+  .map-svg{width:100%;height:100%;display:block;overflow:hidden}
+  .map-road{fill:none;stroke:rgba(24,60,84,.20);stroke-width:1.6}
+  .map-road-thin{stroke-width:.9;stroke:rgba(24,60,84,.14)}
+  .map-block{fill:rgba(24,60,84,.035);stroke:rgba(24,60,84,.10);stroke-width:.7}
+  .map-block-dark{fill:rgba(24,60,84,.10);stroke:rgba(24,60,84,.14)}
+  .map-park{fill:rgba(24,60,84,.05);stroke:rgba(24,60,84,.11);stroke-width:.7}
+  .map-river{fill:none;stroke:rgba(24,60,84,.11);stroke-width:10;stroke-linecap:round}
+  .map-route-base{fill:none;stroke:rgba(44,108,140,.38);stroke-width:1.8;stroke-dasharray:2 6}
+  .map-route{fill:none;stroke:var(--stamp);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+
+  .map-igloo{position:fixed;transform:translate(-50%,-100%);width:64px;height:auto;z-index:4;
+             filter:drop-shadow(0 6px 10px rgba(28,26,23,.18))}
+  .map-pin{position:fixed;transform:translate(-50%,-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px}
+  .map-pin i{width:8px;height:8px;border-radius:50%;background:var(--stamp);box-shadow:0 0 0 3px rgba(44,108,140,.18)}
+  .map-pin span{font:9.5px var(--mono);letter-spacing:.14em;color:var(--ink-meta);white-space:nowrap}
+
+  .map-place{position:fixed;transform:translate(-50%,-50%);z-index:4;font:10.5px var(--serif);
+             color:var(--ink-soft);letter-spacing:.08em;white-space:nowrap;opacity:.85}
+  .map-place b{font-weight:500}
+  .map-place::before{content:"";display:inline-block;width:3px;height:3px;border-radius:50%;
+                     background:rgba(28,26,23,.35);margin-right:5px;vertical-align:middle}
+
+  .map-fox{position:fixed;transform:translate(-50%,-88%);width:58px;height:auto;z-index:5;
+           transition:opacity .4s;filter:drop-shadow(0 5px 9px rgba(28,26,23,.22))}
+
+  .map-bubble{position:fixed;transform:translate(-50%,-100%);background:var(--card);color:var(--ink);
+    border:1px solid var(--line);border-radius:14px;padding:7px 12px;font:12.5px/1.4 var(--serif);
+    box-shadow:0 6px 20px -10px rgba(28,26,23,.45);opacity:0;transition:opacity .35s;
+    pointer-events:none;white-space:nowrap;z-index:1}
+  .map-bubble.on{opacity:1}
+  .map-bubble::after{content:"";position:absolute;left:50%;bottom:-5px;width:9px;height:9px;
+    background:var(--card);border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+    transform:translateX(-50%) rotate(45deg)}
+  .map-fox{position:absolute;left:50%;top:50%;width:62px;height:auto;margin-left:-31px;margin-top:-52px;transition:opacity .4s;filter:drop-shadow(0 4px 8px rgba(28,26,23,.25))}
+  .map-pin{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px}
+  .map-pin i{width:9px;height:9px;border-radius:50%;background:var(--stamp);box-shadow:0 0 0 3px rgba(154,58,38,.15)}
+  .map-pin span{font:10px var(--mono);letter-spacing:.14em;color:var(--ink-meta);white-space:nowrap}
+  .map-pin.from span{transform:translateY(-16px)}
+  #snowLayer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
+  #snowLayer canvas{display:block;width:100%;height:100%}
+  @media (prefers-reduced-motion: reduce){#snowLayer{display:none}}
+</style>
+</head>
+<body>
+<div id="snowLayer" aria-hidden="true"></div>
+<div id="mapLayer" aria-hidden="true"></div>
+<header class="top">
+  <h1>收藏夹</h1>
+  <nav class="mono"><a href="#" id="tutBtn">新手引导</a>　<a href="/letter" target="_blank" rel="noopener">去看她写的信 →</a></nav>
+</header>
+
+<div class="board">
+  <section class="col col-a">
+    <h2>收藏</h2>
+    <div class="share">
+      <textarea id="urls" placeholder="视频链接，一行一条"></textarea>
+      <div class="row">
+        <button class="btn small" id="shareBtn">分享给她</button>
+        <button class="btn ghost small" id="zhihuBtn">知乎收藏</button>
+      </div>
+      <div class="msg" id="shareMsg"></div>
+    </div>
+    <div class="topics" id="topics"></div>
+    <div class="scroll" id="grid"></div>
+  </section>
+
+  <div class="splitter" data-k="1"></div>
+  <section class="col col-b">
+    <h2 style="display:flex;justify-content:space-between;align-items:center">
+      <span>价值分区 ／ 知乎问答</span>
+      <button class="link-btn" id="newGroupBtn">＋ 新建分区</button>
+    </h2>
+    <div class="scroll" id="valueWrap"></div>
+  </section>
+  <div class="splitter" data-k="3"></div>
+  <section class="col col-c">
+    <h2>刘看山</h2>
+    <div class="scroll">
+      <label>① 寄到</label>
+      <input type="email" class="when" id="to" placeholder="you@example.com">
+
+      <label>② 什么时候寄</label>
+      <select class="when" id="sendMode">
+        <option value="now">写完就寄</option>
+        <option value="later">到点再寄</option>
+      </select>
+      <input type="datetime-local" class="when" id="when" hidden style="margin-top:6px">
+
+      <label>③ 分享哪一批</label>
+      <select class="when" id="scope"></select>
+      <div class="msg" id="scopeHint"></div>
+      <div class="msg" id="pickedHint" style="display:none;color:var(--stamp)"></div>
+
+      <div class="row" style="margin-top:14px">
+        <button class="btn" id="composeBtn" style="flex:1">分享给刘看山</button>
+      </div>
+      <div class="msg" id="composeMsg"></div>
+
+      <div id="planWrap"></div>
+      <div id="preview"></div>
+
+      <div class="mail-list" id="mailList"></div>
+    </div>
+  </section>
+
+</div>
+
+<div id="lightbox" hidden><img id="lightboxImg" alt="画面"></div>
+
+<div id="tut" hidden>
+  <div class="tut-mask"></div>
+  <div class="tut-card" id="tutCard">
+    <div class="tut-step" id="tutStep">1 / 4</div>
+    <h3 id="tutTitle"></h3>
+    <p id="tutText"></p>
+    <div class="tut-actions">
+      <button class="link-btn" id="tutSkip">跳过</button>
+      <button class="btn small" id="tutNext">下一步</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const toSec = (t) => { const [m, s] = String(t || '').split(':').map(Number); return (m || 0) * 60 + (s || 0); };
+
+let S = { items: [], topics: [], topic: '', groups: [], letters: [], questions: {}, letterId: null, picked: new Set() };
+
+function updatePicked() {
+  const n = S.picked.size;
+  const el = $('#pickedHint');
+  if (!el) return;
+  el.textContent = n ? `已勾选 ${n} 条，写的就是这几条` : '';
+  el.style.display = n ? 'block' : 'none';
+}
+
+function renderTopics() {
+  const shared = S.items.filter((i) => i.shared);
+  const all = [{ topic: '', n: shared.length }, ...S.topics];
+  $('#topics').innerHTML = all.map((t) =>
+    `<button class="chip" data-topic="${esc(t.topic)}" aria-pressed="${S.topic === t.topic}">${t.topic ? esc(t.topic) : '全部'} ${t.n}</button>`
+  ).join('');
+  $('#topics').querySelectorAll('.chip').forEach((b) =>
+    b.addEventListener('click', () => { S.topic = b.dataset.topic; renderTopics(); renderGrid(); })
+  );
+}
+
+function renderGrid() {
+  const list = S.items.filter((i) => !S.topic || i.topic === S.topic);
+  if (!list.length) {
+    $('#grid').innerHTML = '<div class="vempty">还没有东西。把链接粘到上面。</div>';
+    return;
+  }
+  $('#grid').innerHTML = list.map((i) => `
+    <article class="card ${S.picked.has(i.id) ? 'picked' : ''}">
+      <label class="pick"><input type="checkbox" data-pick="${i.id}" ${S.picked.has(i.id) ? 'checked' : ''}><span>选这条来写</span></label>
+      <h3><a href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title || '未命名')}</a></h3>
+      <div class="meta">
+        <span>${i.source === 'zhihu' ? '知乎' : i.source === 'web' ? '图文' : 'B站'}</span>
+        <span>${i.duration ? Math.round(i.duration / 60) + ' 分钟' : (i.site || '网页')}</span>
+        <span>${esc(i.topic || '未分类')}</span>
+        ${i.transcriptOk === false ? '<span class="badge warn" title="这条的字幕抓不到，或者抓到的字幕和标题对不上">字幕没对上</span>' : ''}
+        ${i.used ? '<span class="badge done">已写</span>' : ''}
+      </div>
+      ${i.transcriptOk === false ? '<div class="dim" style="margin:4px 0 6px">这条的字幕没抓到，或者 B 站给的字幕是别的视频的。点「让它自己听」，它会从音轨转一遍（两分钟左右）；也可以点「粘贴文字」自己贴。</div>' : ''}
+      <div class="acts">
+        <select data-move="${i.id}">
+          <option value="">放进分区…</option>
+          ${S.groups.map((g) => `<option value="${g.id}" ${i.groupId === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}
+        </select>
+        ${i.transcriptOk === false && i.bvid ? `<button class="link-btn" data-refetch="${i.id}">重新抓字幕</button>` : ''}
+        <button class="link-btn" data-tx="${i.id}">粘贴文字</button>
+        ${i.bvid ? `<button class="link-btn" data-asr="${i.id}">让它自己听</button>` : ''}
+        <button class="link-btn" data-del="${i.id}">删除</button>
+      </div>
+    </article>`).join('');
+
+  $('#grid').querySelectorAll('[data-pick]').forEach((cb) =>
+    cb.addEventListener('change', () => {
+      const id = Number(cb.dataset.pick);
+      if (cb.checked) S.picked.add(id); else S.picked.delete(id);
+      updatePicked();
+      cb.closest('.card').classList.toggle('picked', cb.checked);
+    })
+  );
+
+  $('#grid').querySelectorAll('[data-tx]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const text = prompt('把这条的文稿/字幕粘进来（有多少粘多少，几百字也能用）');
+      if (!text) return;
+      b.textContent = '处理中…';
+      const d = await (await fetch('/api/transcript', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemId: Number(b.dataset.tx), text })
+      })).json();
+      if (d.error) alert(d.error);
+      await loadAll();
+    })
+  );
+
+  $('#grid').querySelectorAll('[data-asr]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.textContent = '正在听…（约 2 分钟）';
+      b.disabled = true;
+      let d;
+      try {
+        d = await apiFetch('/api/asr/' + b.dataset.asr, { method: 'POST' }, 20 * 60 * 1000);
+      } catch (e) {
+        b.textContent = '让它自己听';
+        b.disabled = false;
+        const box = b.closest('.card');
+        let tip = box.querySelector('.asr-tip');
+        if (!tip) {
+          tip = document.createElement('div');
+          tip.className = 'asr-tip dim';
+          box.appendChild(tip);
+        }
+        tip.textContent = e.message;
+        return;
+      }
+      if (d.error) {
+        b.textContent = '让它自己听';
+        b.disabled = false;
+        const box = b.closest('.card');
+        let tip = box.querySelector('.asr-tip');
+        if (!tip) {
+          tip = document.createElement('div');
+          tip.className = 'asr-tip dim';
+          box.appendChild(tip);
+        }
+        tip.textContent = d.error;
+        return;
+      }
+      await loadAll();
+    })
+  );
+
+  $('#grid').querySelectorAll('[data-del]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      if (!confirm('删掉这条收藏？（已经写过的信不受影响）')) return;
+      await fetch('/api/items/' + b.dataset.del, { method: 'DELETE' });
+      await loadAll();
+    })
+  );
+  $('#grid').querySelectorAll('[data-move]').forEach((sel) =>
+    sel.addEventListener('change', async () => {
+      if (!sel.value) return;
+      await fetch('/api/assign-group', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemId: Number(sel.dataset.move), groupId: Number(sel.value) })
+      });
+      await loadAll();
+    })
+  );
+}
+
+function renderValue() {
+  if (!S.groups.length) {
+    $('#valueWrap').innerHTML = '<div class="vempty">还没有分区。点右上角新建。</div>';
+    return;
+  }
+  $('#valueWrap').innerHTML = S.groups.map((g) => {
+    const items = S.items.filter((i) => i.groupId === g.id);
+    const qs = S.questions[g.id] || [];
+    return `
+      <div class="vrow">
+        <div>
+          <h3 class="vhead">
+            <span>${esc(g.name)} <span class="n">${items.length} 条</span></span>
+            <select class="kinds" data-k="${g.id}">
+              <option value="content" ${g.kind === 'content' ? 'selected' : ''}>内容</option>
+              <option value="visual" ${g.kind === 'visual' ? 'selected' : ''}>画面</option>
+              <option value="music" ${g.kind === 'music' ? 'selected' : ''}>音乐</option>
+            </select>
+          </h3>
+          ${items.length
+            ? items.map((i) => `<div class="vitem">
+                 <div class="use">${esc(i.useNote || i.title)}</div>
+                 <a class="src" href="${esc(i.url)}" target="_blank" rel="noopener">${esc(i.title)}</a>
+                 ${g.kind === 'visual' ? shotBlock(i) : ''}
+                 ${g.kind === 'music' ? musicBlock(i) : ''}
+               </div>`).join('')
+            : '<div class="vempty">空着。在左边「放进分区」把素材归进来。</div>'}
+        </div>
+        <div>
+          <h3 class="vhead">知乎相关的问答 <button class="link-btn" data-q="${g.id}">${qs.length ? '换一批' : '找几条'}</button></h3>
+          ${qs.length
+            ? `<ul class="qs">${qs.map((q) => `<li><a href="${esc(q.url)}" target="_blank" rel="noopener">${esc(q.title)}</a></li>`).join('')}</ul>`
+            : '<div class="vempty">点「找几条」，她按这一区的素材去知乎搜相关问题。</div>'}
+        </div>
+      </div>`;
+  }).join('');
+
+  $('#valueWrap').querySelectorAll('.kinds').forEach((sel) =>
+    sel.addEventListener('change', async () => {
+      await fetch('/api/group-kind', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ groupId: Number(sel.dataset.k), kind: sel.value })
+      });
+      await loadAll();
+    })
+  );
+
+  $('#valueWrap').querySelectorAll('[data-q]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const id = b.dataset.q;
+      b.textContent = '找…';
+      b.disabled = true;
+      try {
+        const isRefresh = b.textContent.includes('换');
+        const d = await (await fetch('/api/group-questions/' + id + (isRefresh ? '?refresh=1&t=' + Date.now() : ''))).json();
+        S.questions[id] = d.questions || [];
+        renderValue();
+      } finally { b.disabled = false; }
+    })
+  );
+}
+
+const fmt = (s) => {
+  s = Math.max(0, Math.round(s || 0));
+  return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+};
+
+function txtOn(hex) {
+  const h = String(hex).replace('#', '');
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  return lum > 0.62 ? '#1C1A17' : '#FFFFFF';
+}
+
+function shotBlock(i) {
+  const shots = i.shots || [];
+  const dur = i.duration || 0;
+
+  const one = (s) => `<div class="shotrow">
+      <img class="shot" src="${esc(s.path)}" alt="画面" />
+      <div class="swatches">${(s.colors || []).map((col) => `<button class="sw" data-color="${esc(col)}" style="background:${esc(col)};color:${txtOn(col)}" title="${esc(col)}（点击复制）"><span>${esc(col)}</span></button>`).join('')}</div>
+      <button class="link-btn" data-delshot="${s.id}">删掉这张</button>
+    </div>`;
+
+  return `<div class="shotbox">
+    ${shots.length ? shots.map(one).join('') : '<div class="shotempty">还没有画面</div>'}
+    <div class="acts">
+      ${i.bvid ? `<input class="tsec" data-t="${i.id}" placeholder="秒" inputmode="numeric">
+      <button class="link-btn" data-frame="${i.id}">从视频抽一帧</button>` : ''}
+      <button class="link-btn" data-shot="${i.id}">自己传图</button>
+    </div>
+    <div class="dim">${dur ? '视频共 ' + fmt(dur) + '，' : ''}一条素材可以加多张画面</div>
+  </div>`;
+}
+
+function musicBlock(i) {
+  if (!i.duration) return '';
+  const dur = Math.max(1, i.duration);
+  const from = i.musicFrom != null ? i.musicFrom : 0;
+  const to = i.musicTo != null ? i.musicTo : Math.round(Math.min(Math.max(20, dur * 0.25), 120));
+  const L = (from / dur) * 100;
+  const R = (to / dur) * 100;
+  return `<div class="musicbox" data-mid="${i.id}" data-dur="${dur}">
+    <div class="rbar">
+      <div class="rfill" style="left:${L}%;width:${Math.max(0, R - L)}%"></div>
+      <div class="rh" data-h="l" style="left:${L}%"></div>
+      <div class="rh" data-h="r" style="left:${R}%"></div>
+    </div>
+    <div class="rlabel">${fmt(from)} – ${fmt(to)}　<span class="dim">拖动两端选择</span></div>
+  </div>`;
+}
+
+function initValueControls() {
+  // 传图
+  document.querySelectorAll('[data-shot]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.onchange = () => {
+        const file = inp.files && inp.files[0];
+        if (!file) return;
+        const fr = new FileReader();
+        fr.onload = async () => {
+          b.textContent = '处理中…';
+          const d = await (await fetch('/api/shot/' + b.dataset.shot, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ dataUrl: fr.result })
+          })).json();
+          if (d.error) alert(d.error);
+          await loadAll();
+        };
+        fr.readAsDataURL(file);
+      };
+      inp.click();
+    })
+  );
+
+  // 重新抓字幕
+  document.querySelectorAll('[data-refetch]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      b.textContent = '抓取中…';
+      b.disabled = true;
+      const d = await (await fetch('/api/refetch/' + b.dataset.refetch, { method: 'POST' })).json();
+      if (d.error || (d.ok === false)) {
+        b.textContent = '重新抓字幕';
+        b.disabled = false;
+        alert(d.error || d.note || '没抓到');
+        return;
+      }
+      await loadAll();
+    })
+  );
+
+  // 删掉一张画面
+  document.querySelectorAll('[data-delshot]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      await fetch('/api/shot-item/' + b.dataset.delshot, { method: 'DELETE' });
+      await loadAll();
+    })
+  );
+
+  // 从视频抽一帧
+  document.querySelectorAll('[data-frame]').forEach((b) =>
+    b.addEventListener('click', async () => {
+      const id = b.dataset.frame;
+      const inp = document.querySelector('.tsec[data-t="' + id + '"]');
+      const t = Number(String(inp && inp.value || '').trim());
+      if (!Number.isFinite(t) || t < 0) { inp.focus(); return; }
+      b.textContent = '抓帧中…';
+      b.disabled = true;
+      const d = await (await fetch('/api/frame/' + id, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ t })
+      })).json();
+      if (d.error) { alert(d.error); b.textContent = '从视频抽一帧'; b.disabled = false; return; }
+      await loadAll();
+    })
+  );
+
+  // 色块点一下复制
+  document.querySelectorAll('.sw').forEach((b) =>
+    b.addEventListener('click', async () => {
+      try { await navigator.clipboard.writeText(b.dataset.color); b.querySelector('span').textContent = '已复制'; } catch {}
+    })
+  );
+
+  // 拖区间
+  document.querySelectorAll('.musicbox').forEach((box) => {
+    const dur = Number(box.dataset.dur);
+    const id = Number(box.dataset.mid);
+    const fill = box.querySelector('.rfill');
+    const hl = box.querySelector('[data-h="l"]');
+    const hr = box.querySelector('[data-h="r"]');
+    const label = box.querySelector('.rlabel');
+    let from = (parseFloat(hl.style.left) / 100) * dur;
+    let to = (parseFloat(hr.style.left) / 100) * dur;
+
+    const paint = () => {
+      const L = (from / dur) * 100, R = (to / dur) * 100;
+      fill.style.left = L + '%';
+      fill.style.width = Math.max(0, R - L) + '%';
+      hl.style.left = L + '%';
+      hr.style.left = R + '%';
+      label.innerHTML = fmt(from) + ' – ' + fmt(to) + '　<span class="dim">拖动两端选择</span>';
+    };
+
+    const startDrag = (which) => (ev) => {
+      ev.preventDefault();
+      const bar = box.querySelector('.rbar');
+      const move = (e) => {
+        const rect = bar.getBoundingClientRect();
+        const ratio = Math.min(1, Math.max(0, (e.clientX - rect.left) / rect.width));
+        const sec = ratio * dur;
+        if (which === 'l') from = Math.min(sec, to - 1);
+        else to = Math.max(sec, from + 1);
+        paint();
+      };
+      const up = async () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        await fetch('/api/music/' + id, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from, to })
+        });
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    };
+
+    hl.addEventListener('pointerdown', startDrag('l'));
+    hr.addEventListener('pointerdown', startDrag('r'));
+  });
+}
+
+function renderLetters() {
+  if (!S.letters.length) { $('#mailList').innerHTML = ''; return; }
+  $('#mailList').innerHTML =
+    '<div class="mono" style="margin-bottom:5px">最近写的信</div>' +
+    S.letters.slice(-6).reverse().map((l) => `
+      <div class="mail-item">
+        <a href="/letter?letter=${esc(l.slug)}" target="_blank" rel="noopener">${esc(l.title || '（无标题）')}</a>
+        <span class="d">${esc(l.date)} · 第 ${esc(l.id)} 封</span>
+      </div>`).join('');
+}
+
+async function loadAll() {
+  const [lib, groups, letters] = await Promise.all([
+    (await fetch('/api/library')).json(),
+    (await fetch('/api/groups')).json(),
+    (await fetch('/api/letters')).json(),
+  ]);
+  S.items = lib.items || [];
+  S.topics = lib.topics || [];
+  S.groups = groups.groups || [];
+  S.letters = letters.letters || [];
+
+  // 已有问答一起拉，不再等点击
+  await Promise.all(
+    S.groups.map(async (g) => {
+      try {
+        const d = await (await fetch('/api/group-questions/' + g.id + '?cached=1')).json();
+        if (d.questions && d.questions.length) S.questions[g.id] = d.questions;
+      } catch {}
+    })
+  );
+
+  renderTopics();
+  renderScope();
+  renderGrid();
+  renderValue();
+  initValueControls();
+  renderLetters();
+}
+
+$('#shareBtn').addEventListener('click', async () => {
+  const urls = $('#urls').value.split(/\s+/).filter(Boolean);
+  if (!urls.length) return;
+  const btn = $('#shareBtn');
+  btn.disabled = true;
+  $('#shareMsg').textContent = '她正在拆这些分享，一条一条看…';
+  try {
+    const d = await (await fetch('/api/share', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ urls })
+    })).json();
+    const ok = (d.results || []).filter((r) => r.ok);
+    const bad = (d.results || []).filter((r) => !r.ok);
+    $('#shareMsg').textContent = `收下 ${ok.length} 条` + (bad.length ? `，${bad.length} 条没成` : '');
+    $('#urls').value = '';
+    await loadAll();
+  } catch (e) {
+    $('#shareMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  } finally { btn.disabled = false; }
+});
+
+$('#zhihuBtn').addEventListener('click', async () => {
+  const btn = $('#zhihuBtn');
+  btn.disabled = true;
+  $('#shareMsg').textContent = '正在读你的知乎收藏…';
+  try {
+    const d = await (await fetch('/api/import-zhihu', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ limit: 10 })
+    })).json();
+    if (d.error) throw new Error(d.error);
+    $('#shareMsg').textContent = d.note || `从知乎收下 ${d.results.length} 条`;
+    if (!d.note) await loadAll();
+  } catch (e) {
+    $('#shareMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  } finally { btn.disabled = false; }
+});
+
+$('#newGroupBtn').addEventListener('click', async () => {
+  const name = prompt('新分区叫什么？（比如：案例素材、配乐参考）');
+  if (!name) return;
+  await fetch('/api/groups', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name })
+  });
+  await loadAll();
+});
+
+$('#composeBtn').addEventListener('click', async () => {
+  const btn = $('#composeBtn');
+  btn.disabled = true;
+  $('#preview').innerHTML = '';
+  $('#planWrap').innerHTML = '';
+  $('#composeMsg').textContent = '她写得很慢，可能要一两分钟…';
+  try {
+    const to = ($('#to').value || '').trim();
+    if (!to) throw new Error('先填一个收件邮箱');
+
+    const mode = $('#sendMode').value;
+    const scope = $('#scope').value;
+    const payload = {
+      count: 2,
+      to,
+      autoSend: mode === 'now',
+      scheduledAt: mode === 'later' ? ($('#when').value || null) : null,
+    };
+    if (S.picked.size) payload.itemIds = [...S.picked];
+    if (!S.picked.size && scope.startsWith('topic:')) payload.topic = scope.slice(6);
+    if (!S.picked.size && scope.startsWith('group:')) payload.groupId = Number(scope.slice(6));
+
+    // 寄信动画：刘看山从冰屋走过来
+    if (window.startSendAnimation) {
+      try { window.startSendAnimation(45000); } catch {}
+    }
+
+    const d = await (async () => {
+      try {
+        return await (await fetch('/api/compose', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        })).json();
+      } finally {
+        setTimeout(() => { if (window.resetSendAnimation) window.resetSendAnimation(); }, 1200);
+      }
+    })();
+
+    if (d.error) throw new Error(d.error);
+
+    if (d.plan) {
+      $('#planWrap').innerHTML = `<div class="planbox"><h3>她想说的</h3><ol>${
+        d.plan.points.map((x) => `<li>${esc(x)}</li>`).join('')}</ol></div>`;
+    }
+
+    const src = d.rejected ? d.draft : d.letter;
+    $('#preview').innerHTML =
+      (src.title ? `<h2 class="preview-title">${esc(src.title)}</h2>` : '') +
+      `<div class="letterbox">${src.body.split(/\n{2,}/).map((p) =>
+        `<p style="margin:0 0 .9em">${esc(p.trim())}</p>`).join('')}</div>` +
+      (d.rejected
+        ? `<div class="msg err">被打回（不存）：${d.problems.join('，')}</div>`
+        : (d.letter.refs && d.letter.refs.length
+            ? `<div class="refs">${d.letter.refs.map((r) =>
+                `<div><a href="https://www.bilibili.com/video/${r.bvid}/?t=${toSec(r.t)}" target="_blank" rel="noopener">${esc(r.label)}</a> ${esc(r.t || '')}</div>`).join('')}</div>`
+            : ''));
+
+    if (!d.rejected) {
+      S.letterId = d.letter.id;
+      const wasSent = Boolean(d.sent);
+      const later = mode === 'later';
+      $('#composeMsg').textContent = wasSent
+        ? `第 ${d.letter.seq} 封 · 已寄到 ${d.sent}，去邮箱看`
+        : later
+          ? `第 ${d.letter.seq} 封 · 已写好，${($('#when').value || '').replace('T', ' ')} 自动寄出`
+          : `第 ${d.letter.seq} 封 · 写好了但没寄出，检查收件邮箱`;
+      await loadAll();
+    }
+  } catch (e) {
+    $('#composeMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
+  } finally { btn.disabled = false; }
+});
+
+
+
+// 邮箱记在本机，下次不用重填
+const savedTo = localStorage.getItem('kanshan_to');
+if (savedTo) {
+  $('#to').value = savedTo;
+} else {
+  fetch('/api/health')
+    .then((r) => r.json())
+    .then((h) => { if (h.defaultTo && !$('#to').value) $('#to').value = h.defaultTo; })
+    .catch(() => {});
+}
+$('#to').addEventListener('change', () => localStorage.setItem('kanshan_to', $('#to').value.trim()));
+
+$('#sendMode').addEventListener('change', () => {
+  const later = $('#sendMode').value === 'later';
+  $('#when').hidden = !later;
+  if (later && !$('#when').value) {
+    const d = new Date(Date.now() + 60 * 60 * 1000);
+    d.setMinutes(0, 0, 0);
+    const pad = (n) => String(n).padStart(2, '0');
+    $('#when').value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+});
+
+// 分享范围：全部分类 + 各分类 + 各价值分区
+function renderScope() {
+  const opts = ['<option value="">全部还没写过的</option>'];
+  if (S.topics.length) {
+    opts.push('<optgroup label="按分类">');
+    for (const t of S.topics) opts.push(`<option value="topic:${esc(t.topic)}">${esc(t.topic)}（${t.n}）</option>`);
+    opts.push('</optgroup>');
+  }
+  if (S.groups.length) {
+    opts.push('<optgroup label="按价值分区">');
+    for (const g of S.groups) {
+      const n = S.items.filter((x) => x.groupId === g.id).length;
+      opts.push(`<option value="group:${g.id}">${esc(g.name)}（${n}）</option>`);
+    }
+    opts.push('</optgroup>');
+  }
+  const keep = $('#scope').value;
+  $('#scope').innerHTML = opts.join('');
+  if (keep) $('#scope').value = keep;
+}
+
+$('#scope').addEventListener('change', () => {
+  const v = $('#scope').value;
+  if (!v) { $('#scopeHint').textContent = ''; return; }
+  if (v.startsWith('group:')) {
+    const gid = Number(v.split(':')[1]);
+    const n = S.items.filter((x) => x.groupId === gid && !x.used).length;
+    $('#scopeHint').textContent = n ? `这一区还有 ${n} 条没写过` : '这一区的素材都写过了';
+  } else {
+    $('#scopeHint').textContent = '';
+  }
+});
+
+const TUT_STEPS = [
+  { sel: '.col-a .share', title: '① 先收藏', text: '把想留下来以后再用的链接粘进来——视频、图文都行。她不会当场回复你，而是把这条记下来。' },
+  { sel: '.col-b', title: '② 再归到「价值分区」', text: '在卡片上选「放进分区」。分区分三种：内容有用、画面有用、音乐有用。归好之后右边会列出知乎上相关的问题。' },
+  { sel: '.col-c', title: '③ 让她写信', text: '填收件邮箱，选「写完就寄」或「到点再寄」，点「分享给刘看山」。信会直接寄到你邮箱，网站只做存档。' },
+  { sel: null, title: '④ 去信箱读信', text: '右上角「去看她写的信」是信纸。手机上也能看。' },
+];
+
+let tutIdx = 0;
+
+function showTut(i) {
+  tutIdx = i;
+  const box = $('#tut');
+  const card = $('#tutCard');
+  const step = TUT_STEPS[i];
+  if (!step) { closeTut(); return; }
+
+  box.hidden = false;
+  $('#tutStep').textContent = (i + 1) + ' / ' + TUT_STEPS.length;
+  $('#tutTitle').textContent = step.title;
+  $('#tutText').textContent = step.text;
+  $('#tutNext').textContent = i === TUT_STEPS.length - 1 ? '开始用' : '下一步';
+
+  const oldRing = document.querySelector('.tut-ring');
+  if (oldRing) oldRing.remove();
+
+  if (step.sel) {
+    const target = document.querySelector(step.sel);
+    if (target) {
+      const r = target.getBoundingClientRect();
+      const ring = document.createElement('div');
+      ring.className = 'tut-ring';
+      ring.style.cssText = 'left:' + (r.left - 6) + 'px;top:' + (r.top - 6) + 'px;width:' + (r.width + 12) + 'px;height:' + (r.height + 12) + 'px';
+      box.appendChild(ring);
+
+      const left = Math.min(Math.max(12, r.left), window.innerWidth - 340);
+      const top = Math.min(Math.max(12, r.bottom + 14), window.innerHeight - 220);
+      card.style.left = left + 'px';
+      card.style.top = top + 'px';
+      return;
+    }
+  }
+  card.style.left = '50%';
+  card.style.top = '38%';
+  card.style.transform = 'translate(-50%,-50%)';
+}
+
+function closeTut() {
+  $('#tut').hidden = true;
+  localStorage.setItem('kanshan_tut', '1');
+}
+
+$('#tutNext').addEventListener('click', () => showTut(tutIdx + 1));
+$('#tutSkip').addEventListener('click', closeTut);
+$('#tutBtn').addEventListener('click', (e) => { e.preventDefault(); showTut(0); });
+
+if (!localStorage.getItem('kanshan_tut')) setTimeout(() => showTut(0), 600);
+
+const lb = document.getElementById('lightbox');
+const lbImg = document.getElementById('lightboxImg');
+document.addEventListener('click', (e) => {
+  const img = e.target.closest('.shot');
+  if (img) { lbImg.src = img.src; lb.hidden = false; e.stopPropagation(); return; }
+  if (!lb.hidden) lb.hidden = true;
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.hidden = true; });
+
+// 分栏宽度：可拖拽，记住偏好
+(function initSplitters() {
+  const root = document.documentElement;
+  const saved1 = localStorage.getItem('kanshan_c1');
+  const saved3 = localStorage.getItem('kanshan_c3');
+  if (saved1) root.style.setProperty('--c1', saved1 + 'px');
+  if (saved3) root.style.setProperty('--c3', saved3 + 'px');
+
+  document.querySelectorAll('.splitter').forEach((sp) => {
+    sp.addEventListener('pointerdown', (ev) => {
+      ev.preventDefault();
+      const which = sp.dataset.k;
+      const col = which === '1' ? document.querySelector('.col-a') : document.querySelector('.col-c');
+      const startX = ev.clientX;
+      const startW = col.getBoundingClientRect().width;
+
+      const move = (e) => {
+        const dx = which === '1' ? e.clientX - startX : startX - e.clientX;
+        const w = Math.min(Math.max(220, startW + dx), window.innerWidth - 520);
+        root.style.setProperty(which === '1' ? '--c1' : '--c3', w + 'px');
+      };
+      const up = () => {
+        window.removeEventListener('pointermove', move);
+        window.removeEventListener('pointerup', up);
+        const v = getComputedStyle(root).getPropertyValue(which === '1' ? '--c1' : '--c3').replace('px', '').trim();
+        if (v) localStorage.setItem(which === '1' ? 'kanshan_c1' : 'kanshan_c3', v);
+      };
+      window.addEventListener('pointermove', move);
+      window.addEventListener('pointerup', up);
+    });
+  });
+})();
+
+loadAll();
+</script>
+<script src="/snow.js"></script>
+<script src="/sendmap.js"></script>
+</body>
+</html>
