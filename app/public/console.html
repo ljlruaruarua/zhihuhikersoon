@@ -455,13 +455,19 @@ function renderValue() {
   $('#valueWrap').querySelectorAll('[data-q]').forEach((b) =>
     b.addEventListener('click', async () => {
       const id = b.dataset.q;
-      b.textContent = '找…';
+      const label = b.textContent; // 先记住原文字
+      const isRefresh = label.includes('换') || label.includes('找'); // 换一批 / 找几条 都要重新查
+      b.textContent = '查…';
       b.disabled = true;
       try {
-        const isRefresh = b.textContent.includes('换');
         const d = await (await fetch('/api/group-questions/' + id + (isRefresh ? '?refresh=1&t=' + Date.now() : ''))).json();
         S.questions[id] = d.questions || [];
         renderValue();
+        if (!(d.questions || []).length && d.note) console.warn('[问答]', d.note);
+      } catch (e) {
+        b.textContent = label;
+        b.disabled = false;
+        return;
       } finally { b.disabled = false; }
     })
   );

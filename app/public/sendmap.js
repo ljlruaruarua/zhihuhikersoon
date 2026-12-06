@@ -110,8 +110,8 @@
   function buildRoute(w, h) {
     const startX = w * 0.215;
     const endX = w * 0.955;
-    const baseY = h * rand(0.5, 0.6);
-    const amp = h * rand(0.16, 0.24);
+    const baseY = h * rand(0.7, 0.8);
+    const amp = h * rand(0.14, 0.2);
 
     const steps = 4; // 4 段起伏
     let d = `M ${startX} ${baseY}`;
@@ -167,12 +167,7 @@
     layer.appendChild(svg);
 
     // 上层：冰屋、地名、狐狸、气泡
-    let top = document.getElementById('foxLayer');
-    if (!top) {
-      top = document.createElement('div');
-      top.id = 'foxLayer';
-      document.body.appendChild(top);
-    }
+    const top = layer; // 全部挂在低层，永远在内容之下
 
     const layerBox = layer.getBoundingClientRect();
     const toScreen = (p) => ({ x: layerBox.left + p.x, y: layerBox.top + p.y });

@@ -644,16 +644,37 @@ async function apiGroupQuestions(req, res, groupId) {
   // 先用官方「问题推荐」：它给的是"适合你回答"的问题
   let found = [];
   try {
-    const rec = await zhihu.recommendQuestions(query, 8);
+    const rec = await zhihu.recommendQuestions(query, 20);
     found = rec.map((q) => ({ title: q.title, url: q.url }));
     if (found.length) console.log('[问答] 走官方推荐', found.length, '条');
   } catch (e) {
     console.log('[问答] 推荐失败，退回搜索:', e.message);
   }
-  if (!found.length) {
-    found = (await searchZhihu(query, 10)).filter((q) => q.title);
-    console.log('[问答] 走搜索', found.length, '条');
+  // 并上搜索结果，候选变多，「换一批」才真的换
+  try {
+    // 过滤广告和营销号标题
+    const AD = /(门店|体验店|有限公司|免费预约|咨询热线|专家在线|品牌直营|到店|惠耳|西嘉|分享[—\-])/;
+    const searched = (await searchZhihu(query, 20))
+      .filter((q) => q.title && !AD.test(q.title) && q.title.length <= 46 && /zhihu\.com/.test(q.url || ''));
+    for (const q of searched) {
+      if (!found.some((x) => x.title === q.title)) found.push(q);
+    }
+    console.log('[问答] 搜索补了', searched.length, '条，候选共', found.length, '条');
+  } catch (e) {
+    console.log('[问答] 搜索失败:', e.message);
   }
+
+  if (!found.length) {
+    console.log('[问答] 两路都没结果');
+  }
+
+  // 剔掉跑题的（标题里一个查询词都没命中）
+  const onTopic = found.filter((q) => relevantTo(q.title, query));
+  if (onTopic.length >= 3) found = onTopic;
+  console.log('[问答] 跑题过滤:', found.length, '条留下');
+
+  // 打乱，避免每次都是同一个顺序
+  found = found.sort(() => Math.random() - 0.5);
   const total = found.length;
 
   if (!total) {
@@ -970,6 +991,14 @@ function dropTranscriptCache(bvid) {
     const p = require('path').join(__dirname, '..', '..', 'data', 'transcripts', bvid + '.txt');
     if (fs.existsSync(p)) fs.unlinkSync(p);
   } catch {}
+}
+
+/** 标题里至少命中一个查询词，否则算跑题 */
+function relevantTo(title, query) {
+  const toks = String(query || '').split(/[\s,，、]+/).filter((x) => x.length >= 2);
+  if (!toks.length) return true;
+  const t = String(title || '');
+  return toks.some((k) => t.includes(k));
 }
 
 // ---------- 静态 ----------
