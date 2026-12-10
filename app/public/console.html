@@ -284,6 +284,29 @@
   .empty-sub{margin:0 0 18px;font-size:13.5px;line-height:1.9;color:var(--ink-soft)}
   .empty-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
   .empty-hint{margin:14px 0 0;font:11px/1.6 var(--mono);color:var(--ink-meta);letter-spacing:.04em}
+
+  /* 写信进度 */
+  .steps{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:8px 0 4px;
+         font:11px/1 var(--mono);color:var(--ink-meta);letter-spacing:.06em}
+  .steps i{width:6px;height:6px;border-radius:50%;background:var(--line);display:inline-block;margin-right:6px;
+           transition:background .3s,transform .3s}
+  .steps span.on i{background:var(--stamp);transform:scale(1.25)}
+  .steps span{display:inline-flex;align-items:center}
+
+  /* 寄出卡片 */
+  .sent-card{border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.6);
+             padding:16px 18px;margin-top:12px}
+  .sent-head{display:flex;align-items:center;gap:8px;font:12px/1.5 var(--mono);color:var(--stamp);
+             letter-spacing:.06em;margin-bottom:10px}
+  .sent-head b{font-weight:600}
+  .sent-body{position:relative;max-height:9.5em;overflow:hidden;transition:max-height .35s}
+  .sent-body::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3.2em;
+             background:linear-gradient(180deg,rgba(248,251,253,0),rgba(248,251,253,.96))}
+  .sent-card.open .sent-body{max-height:none}
+  .sent-card.open .sent-body::after{display:none}
+  .sent-more{margin-top:4px;font:11.5px var(--mono);color:var(--ink-meta);cursor:pointer;
+             border-bottom:1px solid var(--line);display:inline-block;padding-bottom:2px}
+  .sent-go{display:inline-flex;align-items:center;gap:6px;margin-top:14px}
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#E9F1F7">
@@ -858,7 +881,16 @@ $('#composeBtn').addEventListener('click', async () => {
   btn.disabled = true;
   $('#preview').innerHTML = '';
   $('#planWrap').innerHTML = '';
-  $('#composeMsg').textContent = '她写得很慢，可能要一两分钟…';
+  // 进度：计划 → 查资料 → 写作 → 寄出
+  const stepNames = ['计划', '查资料', '写作', '寄出'];
+  $('#composeMsg').innerHTML =
+    '<div class="steps">' + stepNames.map((n) => '<span><i></i>' + n + '</span>').join('') + '</div>';
+  const stepEls = [...$('#composeMsg').querySelectorAll('.steps span')];
+  let stepIdx = 0;
+  stepEls[0].classList.add('on');
+  const stepTimer = setInterval(() => {
+    if (stepIdx < 2) { stepEls[stepIdx].classList.add('on'); stepIdx++; }
+  }, 9000);
   try {
     const to = ($('#to').value || '').trim();
     if (!to) throw new Error('先填一个收件邮箱');
@@ -899,16 +931,57 @@ $('#composeBtn').addEventListener('click', async () => {
     }
 
     const src = d.rejected ? d.draft : d.letter;
-    $('#preview').innerHTML =
-      (src.title ? `<h2 class="preview-title">${esc(src.title)}</h2>` : '') +
-      `<div class="letterbox">${src.body.split(/\n{2,}/).map((p) =>
-        `<p style="margin:0 0 .9em">${esc(p.trim())}</p>`).join('')}</div>` +
-      (d.rejected
-        ? `<div class="msg err">被打回（不存）：${d.problems.join('，')}</div>`
-        : (d.letter.refs && d.letter.refs.length
-            ? `<div class="refs">${d.letter.refs.map((r) =>
-                `<div><a href="https://www.bilibili.com/video/${r.bvid}/?t=${toSec(r.t)}" target="_blank" rel="noopener">${esc(r.label)}</a> ${esc(r.t || '')}</div>`).join('')}</div>`
-            : ''));
+
+    const refHref = (r) => {
+      if (r.url) return r.url;
+      if (!r.bvid) return '#';
+      const t = r.t ? '?t=' + toSec(r.t) : '';
+      return 'https://www.bilibili.com/video/' + r.bvid + '/' + t;
+    };
+    const bodyHtml = src.body.split(/\n{2,}/).map((p) =>
+      `<p style="margin:0 0 .9em">${esc(p.trim())}</p>`).join('');
+
+    if (d.rejected) {
+      $('#preview').innerHTML =
+        `<div class="sent-card">
+           <div class="sent-head" style="color:var(--ink-meta)">这次没写出来，不存</div>
+           ${src.title ? `<h2 class="preview-title">${esc(src.title)}</h2>` : ''}
+           <div class="letterbox">${bodyHtml}</div>
+           <div class="msg err">原因：${esc(d.problems.join('，'))}</div>
+           <button class="btn small" id="retryCompose" style="margin-top:10px">再写一次</button>
+         </div>`;
+      const rb = $('#retryCompose');
+      if (rb) rb.addEventListener('click', () => $('#composeBtn').click());
+    } else {
+      const sentTo = d.sent || '';
+      const later = mode === 'later';
+      const when = ($('#when').value || '').replace('T', ' ');
+      const head = sentTo
+        ? `<b>第 ${d.letter.seq} 封 · 已寄到 ${esc(sentTo)}</b>`
+        : later
+          ? `第 ${d.letter.seq} 封 · ${esc(when)} 自动寄出`
+          : `第 ${d.letter.seq} 封 · 已写好（没寄出，检查收件邮箱）`;
+
+      $('#preview').innerHTML =
+        `<div class="sent-card" id="sentCard">
+           <div class="sent-head">✓ ${head}</div>
+           ${src.title ? `<h2 class="preview-title">${esc(src.title)}</h2>` : ''}
+           <div class="sent-body letterbox">${bodyHtml}</div>
+           <div class="sent-more" id="sentMore">展开全文</div>
+           ${d.letter.refs && d.letter.refs.length
+             ? `<div class="refs">${d.letter.refs.map((r) =>
+                 `<div><a href="${esc(refHref(r))}" target="_blank" rel="noopener">${esc(r.label)}</a> ${esc(r.t || '')}</div>`).join('')}</div>`
+             : ''}
+           <a class="btn small sent-go" href="/letter${location.search.includes('space=') ? location.search : ''}" target="_blank" rel="noopener">去信纸页看看 →</a>
+         </div>`;
+
+      const more = $('#sentMore');
+      const card = $('#sentCard');
+      if (more && card) more.addEventListener('click', () => {
+        card.classList.toggle('open');
+        more.textContent = card.classList.contains('open') ? '收起' : '展开全文';
+      });
+    }
 
     if (!d.rejected) {
       S.letterId = d.letter.id;
@@ -923,7 +996,10 @@ $('#composeBtn').addEventListener('click', async () => {
     }
   } catch (e) {
     $('#composeMsg').innerHTML = `<span class="err">${esc(e.message)}</span>`;
-  } finally { btn.disabled = false; }
+  } finally {
+    if (typeof stepTimer !== 'undefined') clearInterval(stepTimer);
+    btn.disabled = false;
+  }
 });
 
 
