@@ -1,0 +1,24 @@
+{
+  "name": "知识回信 · 让刘看山替你记得",
+  "short_name": "知识回信",
+  "description": "让知乎的刘看山替你翻收藏，写信寄到邮箱。",
+  "start_url": "/?space=demo",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#E9F1F7",
+  "theme_color": "#E9F1F7",
+  "icons": [
+    {
+      "src": "/img/igloo.png",
+      "sizes": "200x149",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/img/kanshan.png",
+      "sizes": "320x238",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

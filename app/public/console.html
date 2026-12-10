@@ -196,7 +196,7 @@
     body{display:block}
 
     header.top{
-      position:sticky;top:0;z-index:30;padding:12px 16px;gap:10px;align-items:center;
+      position:static;padding:12px 16px;gap:10px;align-items:center;
       background:rgba(233,241,247,.94);backdrop-filter:blur(10px);
     }
     h1{font-size:17px}
@@ -253,7 +253,31 @@
     }
     #goCompose:active{transform:translateX(-50%) scale(.97)}
   }
+
+  /* 吸顶跳转导航（仅手机） */
+  #jumpNav{
+    display:none;position:sticky;top:0;z-index:28;
+    gap:6px;padding:8px 16px;background:rgba(233,241,247,.96);
+    backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+    overflow-x:auto;-webkit-overflow-scrolling:touch;
+  }
+  #jumpNav::-webkit-scrollbar{display:none}
+  #jumpNav button{
+    flex:0 0 auto;border:1px solid var(--line);background:transparent;color:var(--ink-soft);
+    border-radius:999px;padding:10px 18px;font:13.5px/1 var(--serif);cursor:pointer;
+    min-height:40px;transition:all .18s;
+  }
+  #jumpNav button[aria-current="true"]{
+    background:var(--ink);color:var(--paper);border-color:var(--ink);
+  }
+  @media (max-width: 860px){
+    #jumpNav{display:flex}
+  }
 </style>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#E9F1F7">
+  <link rel="apple-touch-icon" href="/img/kanshan.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div id="snowLayer" aria-hidden="true"></div>
@@ -1060,6 +1084,56 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.hidden 
   btn.addEventListener('click', () => {
     colC.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
+})();
+
+(function () {
+  const cols = {
+    '收藏': document.querySelector('.col-a'),
+    '价值分区': document.querySelector('.col-b'),
+    '写信': document.querySelector('.col-c'),
+  };
+  const names = Object.keys(cols);
+  if (!cols['收藏'] || !cols['写信']) return;
+
+  const nav = document.createElement('nav');
+  nav.id = 'jumpNav';
+  nav.setAttribute('aria-label', '分段导航');
+
+  const btns = names.map((n) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = n;
+    b.setAttribute('aria-current', 'false');
+    b.addEventListener('click', () => {
+      const target = cols[n];
+      const y = target.getBoundingClientRect().top + window.scrollY - 56;
+      window.scrollTo({ top: y, behavior: 'smooth' });
+      setActive(n);
+    });
+    nav.appendChild(b);
+    return b;
+  });
+
+  const header = document.querySelector('header.top');
+  if (header && header.nextSibling) header.parentNode.insertBefore(nav, header.nextSibling);
+  else document.body.insertBefore(nav, document.body.firstChild);
+
+  function setActive(name) {
+    names.forEach((n, i) => btns[i].setAttribute('aria-current', String(n === name)));
+  }
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      const visible = entries.filter((e) => e.isIntersecting)
+        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (!visible) return;
+      const idx = Object.values(cols).indexOf(visible.target);
+      if (idx >= 0) setActive(names[idx]);
+    }, { threshold: [0.15, 0.4, 0.7], rootMargin: '-60px 0px -40% 0px' });
+    Object.values(cols).forEach((el) => io.observe(el));
+  }
+
+  setActive('收藏');
 })();
 
 loadAll();
