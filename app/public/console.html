@@ -273,6 +273,17 @@
   @media (max-width: 860px){
     #jumpNav{display:flex}
   }
+
+  .empty-box{
+    text-align:center;padding:32px 18px 28px;border:1px dashed var(--line);border-radius:14px;
+    background:rgba(255,255,255,.45);
+  }
+  .empty-fox{width:96px;height:auto;margin:0 auto 10px;display:block;opacity:.92;
+             filter:drop-shadow(0 8px 16px rgba(21,32,41,.12))}
+  .empty-title{margin:0 0 8px;font-size:16px;font-weight:600;color:var(--ink)}
+  .empty-sub{margin:0 0 18px;font-size:13.5px;line-height:1.9;color:var(--ink-soft)}
+  .empty-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .empty-hint{margin:14px 0 0;font:11px/1.6 var(--mono);color:var(--ink-meta);letter-spacing:.04em}
 </style>
   <link rel="manifest" href="/manifest.webmanifest">
   <meta name="theme-color" content="#E9F1F7">
@@ -387,7 +398,30 @@ function renderTopics() {
 function renderGrid() {
   const list = S.items.filter((i) => !S.topic || i.topic === S.topic);
   if (!list.length) {
-    $('#grid').innerHTML = '<div class="vempty">还没有东西。把链接粘到上面。</div>';
+    $('#grid').innerHTML = `
+      <div class="empty-box">
+        <img class="empty-fox" src="/img/kanshan.png" alt="刘看山">
+        <p class="empty-title">这里还空着</p>
+        <p class="empty-sub">粘一条你收藏了、却一直没打开的东西。<br>她会替你翻一遍，再写信告诉你它讲了什么。</p>
+        <div class="empty-acts">
+          <button class="btn small" id="emptyTry">试一条 B 站链接</button>
+          <button class="btn ghost small" id="emptyZhihu">导入知乎收藏</button>
+        </div>
+        <p class="empty-hint">B 站视频 · 图文网页 · 知乎收藏，都能进来</p>
+      </div>`;
+
+    const tryBtn = document.getElementById('emptyTry');
+    if (tryBtn) tryBtn.addEventListener('click', () => {
+      const ta = document.querySelector('.share textarea');
+      if (!ta) return;
+      ta.value = 'https://www.bilibili.com/video/BV1Z3yvzoE95/';
+      ta.focus();
+      ta.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    });
+
+    const zBtn = document.getElementById('emptyZhihu');
+    if (zBtn) zBtn.addEventListener('click', () => document.getElementById('zhihuBtn').click());
+
     return;
   }
   $('#grid').innerHTML = list.map((i) => `
