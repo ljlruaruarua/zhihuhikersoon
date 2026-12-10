@@ -189,6 +189,70 @@
   #snowLayer{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.55}
   #snowLayer canvas{display:block;width:100%;height:100%}
   @media (prefers-reduced-motion: reduce){#snowLayer{display:none}}
+
+  /* ============ 手机端 ============ */
+  @media (max-width: 860px){
+    html,body{overflow-x:hidden}
+    body{display:block}
+
+    header.top{
+      position:sticky;top:0;z-index:30;padding:12px 16px;gap:10px;align-items:center;
+      background:rgba(233,241,247,.94);backdrop-filter:blur(10px);
+    }
+    h1{font-size:17px}
+    header nav{display:flex;gap:14px;font-size:13px;white-space:nowrap}
+
+    .board{display:block;position:static}
+    .splitter{display:none}
+    .col{border-right:0;border-bottom:1px solid var(--line);padding:16px 16px 22px}
+    .col:last-child{border-bottom:0;padding-bottom:96px}
+    .col > h2{margin-bottom:12px}
+    .scroll{overflow:visible;padding-right:0}
+
+    /* 输入与按钮：手指够得着 */
+    .share textarea{min-height:78px;font-size:16px;padding:12px}
+    .btn{min-height:46px;font-size:15px;padding:13px 20px;width:auto}
+    .btn.small{min-height:42px;font-size:14px}
+    .link-btn{min-height:38px;display:inline-flex;align-items:center;font-size:13.5px}
+    .when,.kinds,select,input{font-size:16px;min-height:44px}
+    .kinds{min-height:32px;font-size:12px}
+
+    /* 收藏卡片 */
+    .topics{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px}
+    .topics::-webkit-scrollbar{display:none}
+    .chip{flex:0 0 auto;min-height:36px}
+    .card{padding:14px;margin-bottom:12px}
+    .card h3{font-size:16.5px;line-height:1.45}
+    .pick{font-size:12px;min-height:32px}
+    .shotrow{flex-wrap:wrap;gap:8px}
+    .shotrow .swatches{flex:1 1 100%;min-width:0;margin:0}
+    .sw{height:26px;min-width:0}
+    .sw span{font-size:9.5px;letter-spacing:0}
+    .swatch,.sw{height:26px}
+
+    /* 价值分区：上下排 */
+    .vrow{display:block;padding:14px 0}
+    .vrow > div + div{margin-top:14px;padding-top:12px;border-top:1px dashed var(--line)}
+    .vhead{font-size:13px;flex-wrap:wrap;gap:8px}
+    .qs li{font-size:14px;line-height:1.65;padding:6px 0}
+
+    /* 地图与雪：手机上只是气氛，压低 */
+    #mapLayer{height:24vh;opacity:.26}
+    #snowLayer{opacity:.35}
+    .map-igloo{width:48px}
+    .map-fox{width:44px}
+    .map-place{font-size:9.5px;opacity:.7}
+    .map-bubble{font-size:11.5px;padding:5px 9px}
+
+    /* 写信浮动按钮 */
+    #goCompose{
+      position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:40;
+      display:inline-flex;align-items:center;gap:8px;border:0;border-radius:999px;
+      padding:14px 22px;background:var(--ink);color:var(--paper);font:15px/1 var(--serif);
+      box-shadow:0 12px 30px -10px rgba(21,32,41,.55);cursor:pointer;
+    }
+    #goCompose:active{transform:translateX(-50%) scale(.97)}
+  }
 </style>
 </head>
 <body>
@@ -958,6 +1022,43 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape') lb.hidden 
       window.addEventListener('pointermove', move);
       window.addEventListener('pointerup', up);
     });
+  });
+})();
+
+(function () {
+  const colC = document.querySelector('.col-c');
+  if (!colC) return;
+
+  let btn = document.getElementById('goCompose');
+  if (!btn) {
+    btn = document.createElement('button');
+    btn.id = 'goCompose';
+    btn.type = 'button';
+    btn.textContent = '写信给刘看山';
+    document.body.appendChild(btn);
+  }
+
+  let composeVisible = false;
+
+  const sync = () => {
+    const isMobile = window.matchMedia('(max-width: 860px)').matches;
+    btn.style.display = isMobile && !composeVisible ? 'inline-flex' : 'none';
+  };
+
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((entries) => {
+      for (const e of entries) composeVisible = e.isIntersecting && e.intersectionRatio > 0.25;
+      sync();
+    }, { threshold: [0, 0.25, 0.5] });
+    io.observe(colC);
+  }
+
+  sync();
+  window.addEventListener('resize', sync);
+  window.addEventListener('orientationchange', sync);
+
+  btn.addEventListener('click', () => {
+    colC.scrollIntoView({ behavior: 'smooth', block: 'start' });
   });
 })();
 
